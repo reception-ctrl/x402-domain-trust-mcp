@@ -1,0 +1,46 @@
+{
+  "check_domain_trust": {
+    "domain": "example.com",
+    "trust_score": 90,
+    "verdict": "TRUSTED",
+    "signals": {
+      "spf": "present",
+      "dmarc": "present",
+      "mx": "present",
+      "caa": "present",
+      "dnssec": "enabled",
+      "tls": "valid",
+      "phishing_or_typosquat_risk": "low"
+    }
+  },
+  "batch_check_domain_trust": {
+    "results": [
+      {
+        "domain": "example.com",
+        "trust_score": 90,
+        "verdict": "TRUSTED"
+      },
+      {
+        "domain": "github.com",
+        "trust_score": 91,
+        "verdict": "TRUSTED"
+      }
+    ]
+  },
+  "inspect_url_redirects": {
+    "initial_url": "https://example.com",
+    "final_url": "https://example.com/",
+    "final_domain": "example.com",
+    "hops": [
+      {
+        "hop": 1,
+        "url": "https://example.com",
+        "status": 200,
+        "domain": "example.com",
+        "trust_score": 90
+      }
+    ],
+    "lowest_trust_score": 90,
+    "flags": []
+  }
+}
