@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -9,12 +10,20 @@ import { privateKeyToAccount } from "viem/accounts";
 import { createKeyPairSignerFromBytes } from "@solana/kit";
 import { base58 } from "@scure/base";
 
+const require = createRequire(import.meta.url);
+const pkg = require("../package.json") as { version?: string };
+
 const API_BASE_URL = (
   process.env.DOMAIN_TRUST_API_URL || "https://x402-domain-trust.onrender.com"
 ).replace(/\/+$/, "");
 
-const MAX_PAYMENT_USD = Number(process.env.MAX_PAYMENT_USD || "0.10");
+const parsedMaxPaymentUsd = Number(process.env.MAX_PAYMENT_USD || "0.10");
+const MAX_PAYMENT_USD =
+  Number.isFinite(parsedMaxPaymentUsd) && parsedMaxPaymentUsd > 0
+    ? parsedMaxPaymentUsd
+    : 0.1;
 const MAX_PAYMENT_BASE_UNITS = BigInt(Math.round(MAX_PAYMENT_USD * 1_000_000));
+const REQUEST_TIMEOUT_MS = 25_000;
 
 async function buildPaymentClient() {
   const evmKey = process.env.EVM_PRIVATE_KEY?.trim();
@@ -74,7 +83,7 @@ function formatApiResponse(
         res.headers.get(name)
       );
     } catch {
-      // No settlement header present (free trial tier call)
+      // No settlement header present (free trial tier or non-settled response)
     }
   }
 
@@ -135,23 +144,27 @@ async function main() {
 
   const server = new McpServer({
     name: "x402-domain-trust-mcp",
-    version: "1.0.0",
+    version: pkg.version || "1.0.2",
   });
 
   server.tool(
     "check_domain_trust",
-    "Evaluate a domain's trustworthiness, phishing/typosquatting risk, DNS security posture (SPF, DMARC, MX, CAA, DNSSEC), and TLS status. Includes 3 free daily calls per IP, then $0.01 USDC via x402 (Base or Solana).",
+    "Audit a single root domain's security posture before an agent visits it, calls its API, sends credentials, or connects a wallet/service. Checks DNSSEC, SPF, DMARC, MX, CAA, TLS/SSL certificate age, phishing/typosquatting signals, and URLhaus blocklists, returning a 0-100 trust score and verdict ($0.01 USDC via x402). Use for one domain at a time; use batch_check_domain_trust for 2-10 domains or inspect_url_redirects to follow shortened/redirecting URLs. Does not execute JavaScript or guarantee a domain is completely safe.",
     {
       domain: z
         .string()
+        .trim()
         .min(1)
-        .describe("Root domain or hostname to audit (e.g., 'stripe.com')."),
+        .describe("Root domain to audit without protocol or path (e.g., 'stripe.com')."),
     },
     async ({ domain }) => {
-      const url = `${API_BASE_URL}/api/v1/domain-trust?domain=${encodeURIComponent(
-        domain.trim()
+      const endpoint = `${API_BASE_URL}/api/v1/domain-trust?domain=${encodeURIComponent(
+        domain
       )}`;
-      const res = await fetchFn(url, { method: "GET" });
+      const res = await fetchFn(endpoint, {
+        method: "GET",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
       const text = await res.text();
       return formatApiResponse(res, text, httpClient, walletConfigured);
     }
@@ -159,20 +172,21 @@ async function main() {
 
   server.tool(
     "batch_check_domain_trust",
-    "Evaluate up to 10 domains in parallel for DNS security (SPF, DMARC, MX, CAA, DNSSEC), typosquatting, and phishing risk in a single request ($0.05 USDC via x402 on Base or Solana).",
+    "Audit 2 to 10 root domains in parallel in one call to screen link lists, API endpoints, or candidate domains before interacting with them. Evaluates DNSSEC, SPF/DMARC, TLS age, phishing/lookalike signals, and malware blocklists with per-domain trust scores and verdicts ($0.05 USDC via x402). Prefer this over repeated single calls to check_domain_trust when checking multiple root domains together; use inspect_url_redirects first if URLs shorten or redirect across domains. Does not execute JavaScript or guarantee safety.",
     {
       domains: z
-        .array(z.string().min(1))
+        .array(z.string().trim().min(1))
         .min(1)
         .max(10)
-        .describe("List of 1 to 10 domains to evaluate in parallel."),
+        .describe("List of 1 to 10 root domains to audit in parallel (e.g., ['stripe.com', 'github.com'])."),
     },
     async ({ domains }) => {
-      const url = `${API_BASE_URL}/api/v1/domain-trust/batch`;
-      const res = await fetchFn(url, {
+      const endpoint = `${API_BASE_URL}/api/v1/domain-trust/batch`;
+      const res = await fetchFn(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ domains }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       const text = await res.text();
       return formatApiResponse(res, text, httpClient, walletConfigured);
@@ -181,18 +195,22 @@ async function main() {
 
   server.tool(
     "inspect_url_redirects",
-    "Safely unshorten and trace HTTP redirect chains (up to 10 hops) without executing JavaScript, scoring each intermediate and final domain for phishing/SSRF risk ($0.01 USDC via x402 on Base or Solana).",
+    "Trace and score an HTTP/HTTPS redirect chain (up to 10 hops) without executing JavaScript or browser scripts before navigating to or fetching an unfamiliar or shortened URL. Identifies every intermediate and final domain hop and evaluates security signals along the path ($0.01 USDC via x402). Use whenever a URL may redirect or unshorten before calling check_domain_trust or batch_check_domain_trust on target domains. Does not guarantee destination safety or execute client-side scripts.",
     {
       url: z
         .string()
+        .trim()
         .url()
-        .describe("Full HTTP/HTTPS URL to trace (e.g., 'https://bit.ly/example')."),
+        .describe("Full HTTP/HTTPS URL to trace (e.g., 'https://bit.ly/3example')."),
     },
     async ({ url: targetUrl }) => {
       const endpoint = `${API_BASE_URL}/api/v1/url-inspect?url=${encodeURIComponent(
-        targetUrl.trim()
+        targetUrl
       )}`;
-      const res = await fetchFn(endpoint, { method: "GET" });
+      const res = await fetchFn(endpoint, {
+        method: "GET",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
       const text = await res.text();
       return formatApiResponse(res, text, httpClient, walletConfigured);
     }
