@@ -1,131 +1,158 @@
-# x402-domain-trust-mcp
+x402-domain-trust-mcp
 
+Model Context Protocol (MCP) server for Domain & DNS Trust auditing and SSRF-safe HTTP Redirect Chain Inspection, featuring 10 free calls/day per IP with zero configuration, backed by x402 USDC micropayments on Base and Solana or prepaid Bearer API keys.
 
+Free Trial Tier: 10 free calls/day per IP on check_domain_trust and inspect_url_redirects — no wallet, signup, or API key required.
 
-Model Context Protocol (MCP) server for **Domain & DNS Trust** auditing and **SSRF-safe HTTP Redirect Chain Inspection**, backed by [x402](https://www.x402.org/) USDC micropayments on Base and Solana or prepaid Bearer API keys.
+npm Package: x402-domain-trust-mcp
 
+Official MCP Registry: io.github.reception-ctrl/x402-domain-trust
 
+Live x402 Backend API: https://x402-domain-trust.onrender.com
 
-- **npm Package:** [`x402-domain-trust-mcp`](https://www.npmjs.com/package/x402-domain-trust-mcp)
+Tools Included
 
-- **Official MCP Registry:** `io.github.reception-ctrl/x402-domain-trust`
+Tool Name
 
-- **Live x402 Backend API:** `https://x402-domain-trust.onrender.com`
+Endpoint
 
+Free Tier
 
+Paid Rate
 
-## Tools Included
+Description
 
+check_domain_trust
 
+GET /api/v1/domain-trust
 
-| Tool Name | Endpoint | Price | Description |
+10 calls/day per IP
 
-| :--- | :--- | :--- | :--- |
+$0.01 USDC
 
-| `check_domain_trust` | `GET /api/v1/domain-trust` | **$0.01** USDC | Audits SPF, DMARC, MX, CAA, DNSSEC, TLS, and phishing/typosquatting signals for a single domain. |
+Audits SPF, DMARC, MX, CAA, DNSSEC, TLS, and phishing/typosquatting signals for a single domain.
 
-| `batch_check_domain_trust` | `POST /api/v1/domain-trust/batch` | **$0.05** USDC | Evaluates up to 10 root domains in parallel in a single request. |
+inspect_url_redirects
 
-| `inspect_url_redirects` | `GET /api/v1/url-inspect` | **$0.01** USDC | Safely unshortens and traces HTTP redirect chains (up to 10 hops) without executing JavaScript, scoring each hop. |
+GET /api/v1/url-inspect
 
+10 calls/day per IP (shared)
 
+$0.01 USDC
 
-## Quickstart (Claude Desktop / Cursor / Cline)
+Safely unshortens and traces HTTP redirect chains (up to 10 hops) without executing JavaScript, scoring each hop.
 
+batch_check_domain_trust
 
+POST /api/v1/domain-trust/batch
 
-Add the following to your MCP client configuration (`claude_desktop_config.json` or `.cursor/mcp.json`) using a dedicated hot wallet funded with USDC on **Base Mainnet** (`EVM_PRIVATE_KEY`) or **Solana Mainnet** (`SOLANA_PRIVATE_KEY`):
+Paid only
 
+$0.05 USDC
 
+Evaluates up to 10 root domains in parallel in a single request.
 
-```json
+Quickstart (Zero-Config Free Trial)
+
+Works immediately in Claude Desktop, Cursor, or Cline for up to 10 free calls/day with no environment variables required:
 
 {
-
   "mcpServers": {
-
     "domain-trust": {
-
       "command": "npx",
-
-      "args": ["-y", "x402-domain-trust-mcp"],
-
-      "env": {
-
-        "EVM_PRIVATE_KEY": "0xYOUR_BASE_MAINNET_PRIVATE_KEY",
-
-        "MAX_PAYMENT_USD": "0.10"
-
-      }
-
+      "args": ["-y", "x402-domain-trust-mcp"]
     }
-
   }
-
 }
 
-```
+
+Unlimited Automated Calls (x402 Wallet or Prepaid Key)
+
+Once you exceed 10 free calls in 24 hours (or want to use batch_check_domain_trust), add either a dedicated hot wallet funded with USDC on Base Mainnet (EVM_PRIVATE_KEY) / Solana Mainnet (SOLANA_PRIVATE_KEY) or a prepaid dt_live_ Bearer key:
+
+{
+  "mcpServers": {
+    "domain-trust": {
+      "command": "npx",
+      "args": ["-y", "x402-domain-trust-mcp"],
+      "env": {
+        "EVM_PRIVATE_KEY": "0xYOUR_BASE_MAINNET_PRIVATE_KEY",
+        "MAX_PAYMENT_USD": "0.10"
+      }
+    }
+  }
+}
 
 
-
-## Prepaid Bearer API Keys (Card via Bluevine)
-
-
+Prepaid Bearer API Keys (Card via Bluevine)
 
 If you prefer paying by card instead of using an x402 crypto wallet, prepaid Bearer API keys are available via Bluevine checkout and sent manually after purchase:
 
+Starter ($10 for 1,000 queries): https://pay.bluevine.com/p/99d6b8bf378d40a7b3d9a007055764a8
 
+Builder ($25 for 3,000 queries): https://pay.bluevine.com/p/aa4c5b003f314f80b37403c55fc17271
 
-- **Starter ($10 for 1,000 queries):** https://pay.bluevine.com/p/99d6b8bf378d40a7b3d9a007055764a8
+Keys are sent manually rather than issued automatically at checkout—contact holdingstandards@gmail.com if you need key delivery help or support. Once you receive your key, pass Authorization: Bearer <API_KEY> (e.g., dt_live_...) or configure DOMAIN_TRUST_BEARER_KEY to bypass x402 payment prompts.
 
-- **Builder ($25 for 3,000 queries):** https://pay.bluevine.com/p/aa4c5b003f314f80b37403c55fc17271
+Agent Skill (Claude Code, Cursor & Codex)
 
-
-
-Keys are sent manually rather than issued automatically at checkout—contact `holdingstandards@gmail.com` if you need key delivery help or support. Once you receive your key, pass `Authorization: Bearer <API_KEY>` (e.g., `dt_live_...`) to bypass x402 payment prompts.
-
-
-
-## Agent Skill (Claude Code, Cursor & Codex)
-
-
-
-Install the `domain-trust-audit` guardrail skill so your coding or browsing agent automatically audits unfamiliar URLs, shortened links, and new API/RPC/dApp domains before fetching or integrating them:
-
-
-
-```bash
+Install the domain-trust-audit guardrail skill so your coding or browsing agent automatically audits unfamiliar URLs, shortened links, and new API/RPC/dApp domains before fetching or integrating them:
 
 npx skills add reception-ctrl/x402-domain-trust-mcp
 
-```
 
+Environment Variables
 
+Variable
 
-## Environment Variables
+Required
 
+Default
 
+Description
 
-| Variable | Required | Default | Description |
+EVM_PRIVATE_KEY
 
-| :--- | :--- | :--- | :--- |
+Optional*
 
-| `EVM_PRIVATE_KEY` | Optional* | — | Hex private key (`0x...`) for a Base Mainnet (`eip155:8453`) wallet holding USDC. |
+—
 
-| `SOLANA_PRIVATE_KEY` | Optional* | — | Base58 private key for a Solana Mainnet wallet holding SPL USDC. |
+Hex private key (0x...) for a Base Mainnet (eip155:8453) wallet holding USDC.
 
-| `MAX_PAYMENT_USD` | Optional | `0.10` | Safety cap on the maximum USDC amount paid per single request. |
+SOLANA_PRIVATE_KEY
 
-| `DOMAIN_TRUST_API_URL` | Optional | `https://x402-domain-trust.onrender.com` | Base URL for the Domain & DNS Trust x402 API. |
+Optional*
 
+—
 
+Base58 private key for a Solana Mainnet wallet holding SPL USDC.
 
-*\*At least one wallet key (`EVM_PRIVATE_KEY` or `SOLANA_PRIVATE_KEY`) is required to authorize x402 USDC micropayments unless using a prepaid Bearer API key (`Authorization: Bearer <API_KEY>`).*
+DOMAIN_TRUST_BEARER_KEY
 
+Optional*
 
+—
 
-## Jurisdiction & Compliance
+Prepaid dt_live_... Bearer API key for card-purchased query credits.
 
+MAX_PAYMENT_USD
 
+Optional
+
+0.10
+
+Safety cap on the maximum USDC amount paid per single request.
+
+DOMAIN_TRUST_API_URL
+
+Optional
+
+https://x402-domain-trust.onrender.com
+
+Base URL for the Domain & DNS Trust x402 API.
+
+*No environment variables are required for the first 10 calls/day per IP on check_domain_trust and inspect_url_redirects. At least one wallet key (EVM_PRIVATE_KEY or SOLANA_PRIVATE_KEY) or a prepaid Bearer key is required beyond the daily free limit or for batch_check_domain_trust.
+
+Jurisdiction & Compliance
 
 This service is operated from the United States and is not available to persons or entities located in, or organized under the laws of, U.S.-sanctioned jurisdictions (including Cuba, Iran, North Korea, Syria, and the Crimea, Donetsk, and Luhansk regions) or individuals/wallets listed on the U.S. Treasury OFAC Specially Designated Nationals (SDN) list.
