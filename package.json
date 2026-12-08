@@ -1,7 +1,7 @@
 {
   "name": "x402-domain-trust-mcp",
-  "version": "1.0.4",
-  "description": "MCP server for Domain & DNS Trust verification and SSRF-safe URL redirect inspection powered by x402 USDC micropayments.",
+  "version": "1.0.5",
+  "description": "MCP server for Domain & DNS Trust verification and SSRF-safe URL redirect inspection (10 free calls/day per IP, then x402 USDC).",
   "mcpName": "io.github.reception-ctrl/x402-domain-trust",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,7 +29,8 @@
     "url-inspector",
     "usdc",
     "base",
-    "solana"
+    "solana",
+    "free-tier"
   ],
   "author": "reception-ctrl",
   "license": "MIT",
