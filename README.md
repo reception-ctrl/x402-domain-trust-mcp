@@ -1,5 +1,7 @@
 x402-domain-trust-mcp
 
+[![x402 Domain Trust MCP MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/com.onrender.x402-domain-trust/x402-domain-trust-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.onrender.x402-domain-trust/x402-domain-trust-mcp)
+
 Model Context Protocol (MCP) server for Domain & DNS Trust auditing and SSRF-safe HTTP Redirect Chain Inspection, featuring 10 free calls/day per IP with zero configuration, backed by x402 USDC micropayments on Base and Solana or prepaid Bearer API keys.
 
 Free Trial Tier: 10 free calls/day per IP on check_domain_trust and inspect_url_redirects — no wallet, signup, or API key required.
